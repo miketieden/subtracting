@@ -17,7 +17,7 @@
             display: flex;
             flex-direction: column;
             align-items: center;
-            /* Added padding-top: 2.5rem (pt-10) via Tailwind class below */
+            /* Applying pt-10 to the body is handled by the class below */
             min-height: 100vh;
         }
 
@@ -27,8 +27,13 @@
             border-radius: 12px;
             padding: 1rem;
             width: 100%;
-            max-width: 400px;
-            min-height: 350px;
+            /* Removed max-width: 400px to allow shrinking */
+            /* Reduced minimum height as requested */
+            min-height: 250px; 
+            /* Ensure card can shrink */
+            flex-shrink: 1; 
+            /* Set a small minimum width for mobile layout */
+            min-width: 150px; 
             box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
             display: flex;
             flex-direction: column;
@@ -92,14 +97,8 @@
             box-shadow: none; /* Removed shadow */
         }
 
-        /* Responsive layout for the game cards */
-        @media (min-width: 768px) {
-            .game-container {
-                display: flex;
-                gap: 20px;
-            }
-        }
-
+        /* Removed redundant @media query since layout is now always flex-row */
+    
         /* --- Input Field Fixes --- */
         /* Hide number input arrows (spinners) */
         #answer-input::-webkit-outer-spin-button,
@@ -156,8 +155,8 @@
     <!-- Game Container with light blue playing surface background -->
     <div class="w-full max-w-4xl p-4 rounded-lg" style="background-color: #e6f0f7;">
         
-        <!-- Cards Area -->
-        <div class="game-container flex flex-col md:flex-row mb-4 gap-6">
+        <!-- Cards Area - Changed to flex-row and flex-nowrap to enforce same line on all screen sizes -->
+        <div class="game-container flex flex-row flex-nowrap mb-4 gap-4 overflow-x-auto">
             <!-- Start Card -->
             <div class="card" id="start-card">
                 <h2 class="text-xl font-semibold text-gray-700 border-b pb-2 mb-3">Start Card</h2>
@@ -175,9 +174,13 @@
             </div>
         </div>
 
-        <!-- Control Panel (Submission Area) - Moved inside light blue container and border removed -->
+        <!-- Control Panel (Submission Area) - Feedback is now at the top of this panel -->
         <div class="control-panel">
-            <div id="submission-area" class="flex flex-col md:flex-row justify-center items-center gap-4 mb-4">
+            
+            <!-- Feedback message moved here, now with mb-4 for spacing -->
+            <div id="feedback" class="mb-4 text-xl font-extrabold"></div>
+
+            <div id="submission-area" class="flex flex-col md:flex-row justify-center items-center gap-4">
                 <label for="answer-input" class="text-lg font-medium text-gray-700">Remaining Blocks = </label>
                 <!-- Arrows hidden via CSS -->
                 <!-- UPDATED: Removed border-2 border-indigo-300 focus:ring-2 focus:ring-indigo-500 -->
@@ -185,8 +188,6 @@
                 <!-- Submit Button uses block blue color and darker hover color -->
                 <button id="submit-button" onclick="checkAnswer()" class="px-6 py-2 text-lg font-bold bg-[#0f6bb4] text-white rounded-md shadow-md hover:bg-[#0a4f85] transition">Submit</button>
             </div>
-            
-            <div id="feedback" class="mt-4 text-xl font-extrabold"></div>
         </div>
     </div>
     <!-- End of Game Container -->
@@ -403,28 +404,31 @@
                 // Simple validation
                 if (isNaN(D_input)) {
                     FEEDBACK_EL.textContent = "Please enter a number for your answer.";
-                    FEEDBACK_EL.style.color = '#ff9800'; // Amber
+                    FEEDBACK_EL.style.color = '#ff9800'; // Amber (Validation Color)
                     return;
                 }
 
                 // Check 1: Did the user remove the correct blocks? (B_current must equal B)
                 if (B_current !== B) {
-                    FEEDBACK_EL.textContent = `🚫 Incorrect Removal: You removed blocks worth ${B_current}, but you needed to remove the 'subtract' number, ${B}. Try again!`;
-                    FEEDBACK_EL.style.color = '#dc2626'; // Red
+                    // Changed "Try again!" to "Please try again."
+                    FEEDBACK_EL.textContent = `Incorrect Removal: You removed blocks worth ${B_current}, but you needed to remove the 'subtract' number, ${B}. Please try again.`;
+                    FEEDBACK_EL.style.color = '#d0021b'; // Failure Color: d0021b
                     return;
                 }
 
                 // Check 2: Did the user correctly count the remaining blocks? (D_input must equal D)
                 if (D_input === D) {
                     // Correct! Auto-start a new game after a delay.
-                    FEEDBACK_EL.textContent = `✅ Correct! ${A} - ${B} = ${D}. New game starting shortly...`;
-                    FEEDBACK_EL.style.color = '#10b981'; // Green
+                    // Removed "!" from the end
+                    FEEDBACK_EL.textContent = `Correct! ${A} - ${B} = ${D}. New game starting shortly...`;
+                    FEEDBACK_EL.style.color = '#12a553'; // Success Color: 12a553
                     winCount++;
                     updateScoreboard();
                     setTimeout(window.newGame, 2000); // Start new game after 2 seconds
                 } else {
-                    FEEDBACK_EL.textContent = `❌ Incorrect Answer: You removed blocks equal to the 'subtract' number, ${B}, but your final answer (${D_input}) is wrong. Check your counting of the remaining blocks!`;
-                    FEEDBACK_EL.style.color = '#dc2626'; // Red
+                    // Changed "Check your counting of the remaining blocks!" to "Check your counting of the remaining blocks."
+                    FEEDBACK_EL.textContent = `Incorrect Answer: You removed blocks equal to the 'subtract' number, ${B}, but your final answer (${D_input}) is wrong. Check your counting of the remaining blocks.`;
+                    FEEDBACK_EL.style.color = '#d0021b'; // Failure Color: d0021b
                 }
             }
 
