@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Subtracting</title>
+    <!-- Load Tailwind CSS for utility classes -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Import Inter font (New: Added Google Fonts link for robustness) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            /* Now explicitly uses Inter, ensuring all text follows */
+            font-family: 'Inter', sans-serif; 
+            background-color: #FFFFFF; /* Changed to white */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            /* Added padding-top: 2.5rem (pt-10) via Tailwind class below */
+            min-height: 100vh;
+        }
+
+        .card {
+            background-color: white;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            padding: 1rem;
+            width: 100%;
+            max-width: 400px;
+            min-height: 350px;
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.05);
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.3s;
+        }
+
+        .blocks-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            flex-grow: 1;
+            align-content: flex-start;
+        }
+
+        .block {
+            cursor: pointer;
+            border-radius: 2px;
+            margin: 1px;
+            transition: transform 0.1s, opacity 0.3s;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .block:hover {
+            transform: scale(1.05);
+            opacity: 0.9;
+        }
+
+        /* Base-Ten Block Styles (Using custom colors) */
+        /* Plate (Hundreds) */
+        .plate {
+            width: 40px;
+            height: 40px;
+            background-color: #cc5500; /* Darker Orange */
+            border: 1px solid #994000;
+        }
+
+        /* Stack (Tens) */
+        .stack {
+            width: 8px;
+            height: 40px;
+            background-color: #12a553; /* Stronger Green */
+            border: 1px solid #0c733b;
+        }
+
+        /* Square (Ones) */
+        .square {
+            width: 8px;
+            height: 8px;
+            background-color: #0f6bb4; /* Stronger Blue */
+            border: 1px solid #0a4f85;
+        }
+
+        /* Control Panel is now part of the game-container, removing its specific background and border */
+        .control-panel {
+            background-color: transparent; /* Removed background */
+            border: none; /* Removed border */
+            padding: 20px 0 0 0; /* Adjusted padding */
+            width: 100%;
+            max-width: 830px;
+            text-align: center;
+            box-shadow: none; /* Removed shadow */
+        }
+
+        /* Responsive layout for the game cards */
+        @media (min-width: 768px) {
+            .game-container {
+                display: flex;
+                gap: 20px;
+            }
+        }
+
+        /* --- Input Field Fixes --- */
+        /* Hide number input arrows (spinners) */
+        #answer-input::-webkit-outer-spin-button,
+        #answer-input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        #answer-input {
+            -moz-appearance: textfield; /* Firefox */
+        }
+
+        /* --- Modal Styles (REFINED) --- */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            max-width: 90%;
+            width: 500px;
+            max-height: 90vh; /* Added max-height for mobile/smaller screens */
+            overflow-y: auto;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+            text-align: left;
+            position: relative;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pt-10">
+
+    <h1 class="text-3xl font-extrabold text-gray-800 mb-2">Subtracting</h1>
+    
+    <!-- "How to Play" button uses block blue color and darker hover color -->
+    <button onclick="showRules()" class="px-4 py-1 text-sm font-semibold bg-[#0f6bb4] text-white rounded-md shadow-md hover:bg-[#0a4f85] transition mb-4">How to Play</button>
+
+    <!-- Scoreboard - Updated to only show wins, using "Score: X" format -->
+    <div id="scoreboard" class="flex justify-center w-full max-w-4xl mb-6 p-3 rounded-lg bg-gray-100 text-gray-800 font-semibold shadow-inner">
+        <!-- Score: 0 -->
+    </div>
+
+    <!-- PROBLEM STATEMENT uses black text color (gray-800) -->
+    <div id="problem-statement" class="text-2xl font-bold text-gray-800 mb-6">Game loading...</div>
+
+    <!-- Game Container with light blue playing surface background -->
+    <div class="w-full max-w-4xl p-4 rounded-lg" style="background-color: #e6f0f7;">
+        
+        <!-- Cards Area -->
+        <div class="game-container flex flex-col md:flex-row mb-4 gap-6">
+            <!-- Start Card -->
+            <div class="card" id="start-card">
+                <h2 class="text-xl font-semibold text-gray-700 border-b pb-2 mb-3">Start Card</h2>
+                <div class="blocks-area" id="start-blocks">
+                    <!-- Blocks generated here -->
+                </div>
+            </div>
+
+            <!-- Trash Card -->
+            <div class="card" id="trash-card">
+                <h2 class="text-xl font-semibold text-gray-700 border-b pb-2 mb-3">Trash Card</h2>
+                <div class="blocks-area" id="trash-blocks">
+                    <!-- Blocks moved here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Control Panel (Submission Area) - Moved inside light blue container and border removed -->
+        <div class="control-panel">
+            <div id="submission-area" class="flex flex-col md:flex-row justify-center items-center gap-4 mb-4">
+                <label for="answer-input" class="text-lg font-medium text-gray-700">Remaining Blocks = </label>
+                <!-- Arrows hidden via CSS -->
+                <!-- UPDATED: Removed border-2 border-indigo-300 focus:ring-2 focus:ring-indigo-500 -->
+                <input type="number" id="answer-input" value="" class="p-2 text-xl w-32 text-center rounded-md shadow-md transition">
+                <!-- Submit Button uses block blue color and darker hover color -->
+                <button id="submit-button" onclick="checkAnswer()" class="px-6 py-2 text-lg font-bold bg-[#0f6bb4] text-white rounded-md shadow-md hover:bg-[#0a4f85] transition">Submit</button>
+            </div>
+            
+            <div id="feedback" class="mt-4 text-xl font-extrabold"></div>
+        </div>
+    </div>
+    <!-- End of Game Container -->
+
+    <!-- Rules Modal -->
+    <div id="rules-modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <!-- Close button for better UX -->
+            <button onclick="hideRules()" class="absolute top-3 right-3 text-gray-500 hover:text-gray-800 text-2xl font-bold">
+                &times;
+            </button>
+
+            <h3 class="text-2xl font-bold mb-4 text-gray-800 border-b pb-2">How to Play Subtracting</h3>
+            <ol class="list-decimal list-inside space-y-3 text-gray-700">
+                <!-- Updated Rule 1 to reflect automatic starting -->
+                <li>The game automatically starts on load, presenting a subtraction problem (e.g., 256 - 132). A new game starts automatically two seconds after every correct answer.</li>
+                <!-- Removed ** markdown emphasis -->
+                <li>The <strong>Start Card</strong> shows the 'from' number (e.g., 256) using Base-Ten blocks.</li>
+                <!-- Removed ** markdown emphasis -->
+                <li>The goal is to move blocks worth the 'subtract' number (e.g., 132) to the <strong>Trash Card</strong>.</li>
+                <li><strong>Block Values:</strong>
+                    <ul class="list-disc list-inside ml-5 mt-1 font-semibold">
+                        <li><span class="text-lg text-orange-600">Plate:</span> 100</li>
+                        <li><span class="text-lg text-green-600">Stack:</span> 10</li>
+                        <li><span class="text-lg text-blue-600">Square:</span> 1</li>
+                    </ul>
+                </li>
+                <li>Click blocks on the <strong>Start Card</strong> to move them to the <strong>Trash Card</strong>. If you make a mistake, click blocks on the <strong>Trash Card</strong> to return them.</li>
+                <!-- Removed ** markdown emphasis -->
+                <li>When the total value of the blocks in the <strong>Trash Card</strong> matches the 'subtract' number (e.g., 132), count the remaining blocks on the <strong>Start Card</strong>.</li>
+                <!-- FIX APPLIED HERE: Removed ** around Enter key -->
+                <li>Enter the count of the remaining blocks in the input field and press <strong>Submit</strong> (or the Enter key).</li>
+            </ol>
+            <!-- Got It button uses block blue color and darker hover color -->
+            <button onclick="hideRules()" class="mt-6 px-6 py-2 font-semibold bg-[#0f6bb4] text-white rounded-md shadow-md hover:bg-[#0a4f85] transition">Got It!</button>
+        </div>
+    </div>
+
+    <script>
+        // Wrap the entire script in an IIFE to prevent variable declaration conflicts
+        (function() {
+            const START_BLOCKS_EL = document.getElementById('start-blocks');
+            const TRASH_BLOCKS_EL = document.getElementById('trash-blocks');
+            const PROBLEM_EL = document.getElementById('problem-statement');
+            const ANSWER_INPUT = document.getElementById('answer-input');
+            const FEEDBACK_EL = document.getElementById('feedback');
+            const RULES_MODAL = document.getElementById('rules-modal');
+            const SCOREBOARD_EL = document.getElementById('scoreboard');
+
+            let A = 0; // The "from" number (Minuend)
+            let B = 0; // The "subtract" number (Subtrahend)
+            let D = 0; // Difference (A - B)
+            let B_current = 0; // Value of blocks currently in trash
+            
+            let winCount = 0;
+
+            /** Renders the current scores to the scoreboard element. */
+            function updateScoreboard() {
+                // Score number color removed to inherit the parent's text-gray-800 color
+                SCOREBOARD_EL.innerHTML = `
+                    Score: <span class="font-extrabold">${winCount}</span>
+                `;
+            }
+
+            /** Generates a random integer between min and max (inclusive) */
+            function getRandomInt(min, max) {
+                min = Math.ceil(min);
+                max = Math.floor(max);
+                return Math.floor(Math.random() * (max - min + 1)) + min;
+            }
+
+            /** Generates a no-regrouping problem where A <= 299 */
+            function generateProblem() {
+                // A = H_A T_A O_A
+                const H_A = getRandomInt(1, 2); // 1 or 2 (A <= 299)
+                const T_A = getRandomInt(0, 9);
+                const O_A = getRandomInt(0, 9);
+
+                // B = H_B T_B O_B (No regrouping constraint: B digit must be <= A digit)
+                const H_B = getRandomInt(0, H_A);
+                const T_B = getRandomInt(0, T_A);
+                const O_B = getRandomInt(0, O_A);
+                
+                // Calculate numbers
+                A = (H_A * 100) + (T_A * 10) + O_A;
+                B = (H_B * 100) + (T_B * 10) + O_B;
+                D = A - B;
+                
+                // Re-run if B is zero, making the problem trivial (e.g., 250 - 0)
+                // Also ensure A is not equal to B (result is 0)
+                if (B === 0 || A === B) {
+                    generateProblem(); 
+                }
+            }
+
+            /**
+             * Helper function to sort the blocks in a container by value (descending: 100s, 10s, 1s).
+             */
+            function sortBlocks(container) {
+                const blocks = Array.from(container.children);
+
+                // Sort blocks by value, descending (100, 10, 1)
+                blocks.sort((a, b) => {
+                    const valA = parseInt(a.dataset.value, 10);
+                    const valB = parseInt(b.dataset.value, 10);
+                    return valB - valA; // Descending order
+                });
+
+                // Re-append all blocks to the container in the sorted order
+                // Appending an existing child automatically removes it from its previous position.
+                blocks.forEach(block => {
+                    container.appendChild(block);
+                });
+            }
+
+
+            /** Renders blocks for a given number to a container */
+            function renderBlocks(targetElement, number) {
+                targetElement.innerHTML = '';
+                
+                const H = Math.floor(number / 100);
+                const T = Math.floor((number % 100) / 10);
+                const O = number % 10;
+                
+                // 100s (Plates)
+                for (let i = 0; i < H; i++) {
+                    createBlock('plate', 100, targetElement);
+                }
+                // 10s (Stacks)
+                for (let i = 0; i < T; i++) {
+                    createBlock('stack', 10, targetElement);
+                }
+                // 1s (Squares)
+                for (let i = 0; i < O; i++) {
+                    createBlock('square', 1, targetElement);
+                }
+                
+                // Blocks are naturally sorted on initial render due to the loops
+            }
+
+            /** Creates a single block element */
+            function createBlock(type, value, container) {
+                const blockEl = document.createElement('div');
+                blockEl.className = `block ${type}`;
+                blockEl.dataset.value = value;
+                if (container.id === 'start-blocks') {
+                    // Initial blocks start with the moveBlock handler
+                    blockEl.onclick = moveBlock;
+                }
+                container.appendChild(blockEl);
+            }
+
+            /** Handles block movement from Start to Trash */
+            function moveBlock(event) {
+                const block = event.target;
+                const value = parseInt(block.dataset.value);
+
+                // 1. Move the block
+                START_BLOCKS_EL.removeChild(block);
+                TRASH_BLOCKS_EL.appendChild(block);
+                
+                // 2. Sort the blocks in the destination container
+                sortBlocks(TRASH_BLOCKS_EL); 
+
+                // 3. Update the current subtrahend value (B_current)
+                B_current += value;
+
+                // 4. Swap click handlers: now in trash, clicking it returns it
+                block.onclick = returnBlock;
+            }
+
+            /** Handles block movement from Trash back to Start */
+            function returnBlock(event) {
+                const block = event.target;
+                const value = parseInt(block.dataset.value);
+                
+                // 1. Move the block back
+                TRASH_BLOCKS_EL.removeChild(block);
+                START_BLOCKS_EL.appendChild(block);
+                
+                // 2. Sort the blocks in the destination container
+                sortBlocks(START_BLOCKS_EL);
+
+                // 3. Update the current subtrahend value (B_current)
+                B_current -= value;
+
+                // 4. Swap click handlers: now in start, clicking it moves it to trash
+                block.onclick = moveBlock;
+            }
+
+            /**
+             * Shows the rules modal.
+             * This function is made globally accessible via window.showRules
+             */
+            window.showRules = function() {
+                RULES_MODAL.classList.remove('hidden');
+            }
+
+            /**
+             * Hides the rules modal.
+             * This function is made globally accessible via window.hideRules
+             */
+            window.hideRules = function() {
+                RULES_MODAL.classList.add('hidden');
+            }
+
+            /**
+             * Checks the user's input and block removal, updates scores.
+             * This function is made globally accessible via window.checkAnswer
+             */
+            window.checkAnswer = function() {
+                const D_input = parseInt(ANSWER_INPUT.value);
+                
+                // Simple validation
+                if (isNaN(D_input)) {
+                    FEEDBACK_EL.textContent = "Please enter a number for your answer.";
+                    FEEDBACK_EL.style.color = '#ff9800'; // Amber
+                    return;
+                }
+
+                // Check 1: Did the user remove the correct blocks? (B_current must equal B)
+                if (B_current !== B) {
+                    FEEDBACK_EL.textContent = `🚫 Incorrect Removal: You removed blocks worth ${B_current}, but you needed to remove the 'subtract' number, ${B}. Try again!`;
+                    FEEDBACK_EL.style.color = '#dc2626'; // Red
+                    return;
+                }
+
+                // Check 2: Did the user correctly count the remaining blocks? (D_input must equal D)
+                if (D_input === D) {
+                    // Correct! Auto-start a new game after a delay.
+                    FEEDBACK_EL.textContent = `✅ Correct! ${A} - ${B} = ${D}. New game starting shortly...`;
+                    FEEDBACK_EL.style.color = '#10b981'; // Green
+                    winCount++;
+                    updateScoreboard();
+                    setTimeout(window.newGame, 2000); // Start new game after 2 seconds
+                } else {
+                    FEEDBACK_EL.textContent = `❌ Incorrect Answer: You removed blocks equal to the 'subtract' number, ${B}, but your final answer (${D_input}) is wrong. Check your counting of the remaining blocks!`;
+                    FEEDBACK_EL.style.color = '#dc2626'; // Red
+                }
+            }
+
+            /** * Resets the game state and starts a new problem.
+             * This function is made globally accessible via window.newGame
+             */
+            window.newGame = function() {
+                B_current = 0;
+                ANSWER_INPUT.value = ''; // Clear input field
+                FEEDBACK_EL.textContent = '';
+
+                generateProblem();
+                
+                // Render A in the Start Card
+                renderBlocks(START_BLOCKS_EL, A);
+                
+                // Clear the Trash Card
+                TRASH_BLOCKS_EL.innerHTML = '';
+
+                // Update problem statement
+                PROBLEM_EL.textContent = `Subtract: ${A} - ${B} = ?`;
+                
+                // Optional: Focus the input field when a new game starts
+                ANSWER_INPUT.focus();
+            }
+            
+            /** Handles the Enter key press on the document to submit the answer. */
+            function handleKeyPress(event) {
+                // Check if the Enter key was pressed (key code 13 or key 'Enter')
+                if (event.key === 'Enter' || event.keyCode === 13) {
+                    // Prevent the default form submission action if it were inside a form
+                    event.preventDefault(); 
+                    // Only check the answer if the rules modal is not visible
+                    if (RULES_MODAL.classList.contains('hidden')) {
+                        window.checkAnswer();
+                    }
+                }
+            }
+
+            // Initialize the game and scoreboard on load
+            window.onload = function() {
+                updateScoreboard(); // Initialize scoreboard display
+                window.newGame(); // Start the first game
+                
+                // Add the event listener to the whole document for the Enter key
+                document.addEventListener('keypress', handleKeyPress);
+            };
+        })(); // End of IIFE
+    </script>
+</body>
+</html>
