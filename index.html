@@ -62,26 +62,28 @@
         }
 
         /* Base-Ten Block Styles (Using custom colors) */
-        /* Plate (Hundreds) */
+        /* All blocks are made larger for better click/touch targets */
+        
+        /* Plate (Hundreds) - Increased size */
         .plate {
-            width: 40px;
-            height: 40px;
+            width: 75px; /* Increased from 60px */
+            height: 75px; /* Increased from 60px */
             background-color: #cc5500; /* Darker Orange */
             border: 1px solid #994000;
         }
 
-        /* Stack (Tens) */
+        /* Stack (Tens) - Increased size */
         .stack {
-            width: 8px;
-            height: 40px;
+            width: 18px; /* Increased from 15px */
+            height: 75px; /* Increased from 60px */
             background-color: #12a553; /* Stronger Green */
             border: 1px solid #0c733b;
         }
 
-        /* Square (Ones) */
+        /* Square (Ones) - Increased size */
         .square {
-            width: 8px;
-            height: 8px;
+            width: 18px; /* Increased from 15px */
+            height: 18px; /* Increased from 15px */
             background-color: #0f6bb4; /* Stronger Blue */
             border: 1px solid #0a4f85;
         }
@@ -410,7 +412,7 @@
 
                 // Check 1: Did the user remove the correct blocks? (B_current must equal B)
                 if (B_current !== B) {
-                    // Changed "Try again!" to "Please try again."
+                    // Failure message without exclamation marks
                     FEEDBACK_EL.textContent = `Incorrect Removal: You removed blocks worth ${B_current}, but you needed to remove the 'subtract' number, ${B}. Please try again.`;
                     FEEDBACK_EL.style.color = '#d0021b'; // Failure Color: d0021b
                     return;
@@ -418,15 +420,14 @@
 
                 // Check 2: Did the user correctly count the remaining blocks? (D_input must equal D)
                 if (D_input === D) {
-                    // Correct! Auto-start a new game after a delay.
-                    // Removed "!" from the end
+                    // Success message without exclamation mark
                     FEEDBACK_EL.textContent = `Correct! ${A} - ${B} = ${D}. New game starting shortly...`;
                     FEEDBACK_EL.style.color = '#12a553'; // Success Color: 12a553
                     winCount++;
                     updateScoreboard();
                     setTimeout(window.newGame, 2000); // Start new game after 2 seconds
                 } else {
-                    // Changed "Check your counting of the remaining blocks!" to "Check your counting of the remaining blocks."
+                    // Failure message without exclamation mark
                     FEEDBACK_EL.textContent = `Incorrect Answer: You removed blocks equal to the 'subtract' number, ${B}, but your final answer (${D_input}) is wrong. Check your counting of the remaining blocks.`;
                     FEEDBACK_EL.style.color = '#d0021b'; // Failure Color: d0021b
                 }
